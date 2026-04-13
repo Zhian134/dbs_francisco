@@ -3,6 +3,9 @@
 require_once('../classes/database.php');
 $con = new database();
 
+$borrowerCreateStatus = null;
+$borrowerCreateMessage = '';
+
 if(isset($_POST['add_borrower'])){
 
 $firstname= $_POST['borrower_firstname'];
@@ -13,10 +16,27 @@ $member_since= $_POST['borrower_member_since'];
 $is_active= $_POST['is_active'];
 $temp_password = $_POST['temp_password'];
 
+try{
+
 $user_password_hash = password_hash($temp_password, PASSWORD_DEFAULT);
 
-$user_id =   $con-> insertUser($email, $user_password_hash, $is_active);
+$user_id = $con-> insertUser($email, $user_password_hash, $is_active);
+
+$borrower_id = $con->insertBorrowers($firstname, $lastname, $email, $phone, $member_since, $is_active);
+
+$borroweruser_id = $con->insertBorrowerUsers($user_id, $borrower_id);
+
+$borrowerCreateStatus = 'success';
+$borrowerCreateMessage = 'Borrower created successfully';
+
+}catch(Exception $e){
+
+$borrowerCreateStatus = 'error';
+$borrowerCreateMessage = 'Error creating borrower';
+
 }
+}
+
 
 ?>
 <!doctype html>
@@ -29,6 +49,7 @@ $user_id =   $con-> insertUser($email, $user_password_hash, $is_active);
   <link rel="stylesheet" href="../assets/css/style.css">
 
   <link rel="stylesheet" href="../bootstrap-5.3.3-dist/css/bootstrap.css">
+  <link rel="stylesheet" href="../sweetalert/dist/sweetalert2.css">
 
 
 </head>
@@ -258,5 +279,31 @@ $user_id =   $con-> insertUser($email, $user_password_hash, $is_active);
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src= "../bootstrap-5.3.3-dist/js/bootstrap.bundle.min.js"></script>
+<script src="../sweetalert/dist/sweetalert2.js"></script>
+<script>
+
+  const createStatus = <?php echo json_encode($borrowerCreateStatus) ?> ;
+  const createMessage = <?php echo json_encode($borrowerCreateMessage) ?> ;
+
+
+if(createStatus == 'success' ){
+  Swal.fire({
+    icon: 'success',
+    title: 'Success',
+    text: createMessage,
+    confirmButtonText: 'OK'
+  });
+}else if(createStatus == 'error'){
+  Swal.fire({
+    icon: 'error',
+    title: 'Error',
+    text: createMessage,
+    confirmButtonText: 'OK'
+  });
+}
+</script>
+
 </body>
 </html>
